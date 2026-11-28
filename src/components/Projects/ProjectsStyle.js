@@ -22,7 +22,7 @@ export const FilterButton = styled.button`
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  color: ${({ theme, $active }) => ($active ? '#fff' : theme.text_secondary)};
+  color: ${({ theme, $active }) => ($active ? 'var(--on-accent)' : theme.text_secondary)};
   span:last-child {
     position: relative;
     z-index: 1;

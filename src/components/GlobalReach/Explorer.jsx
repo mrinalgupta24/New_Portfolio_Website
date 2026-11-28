@@ -55,7 +55,7 @@ const Stage = styled.div`
     }
     small {
       font-weight: 500;
-      color: #f4a261;
+      color: var(--c1);
     }
     /* Flag only until hovered or selected, so close countries (UK, Germany, Netherlands) don't overlap */
     span,
@@ -77,8 +77,8 @@ const Stage = styled.div`
   .country-pin.active {
     padding-right: 10px;
     transform: translateY(-14px) scale(1.08);
-    border-color: #f4a261;
-    background: rgba(244, 162, 97, 0.22);
+    border-color: var(--c1);
+    background: rgba(var(--c1-rgb), 0.22);
   }
 `
 
@@ -141,7 +141,7 @@ const RoundBtn = styled.button`
   -webkit-backdrop-filter: blur(12px);
   transition: border-color 0.2s ease, transform 0.2s ease;
   &:hover {
-    border-color: #f4a261;
+    border-color: var(--c1);
     transform: rotate(90deg);
   }
 `
@@ -186,7 +186,7 @@ const Info = styled(motion.div)`
     align-items: center;
     gap: 5px;
     font-size: 13px;
-    color: #f4a261;
+    color: var(--c1);
   }
 `
 
@@ -231,8 +231,8 @@ const Chips = styled.div`
     }
     &[aria-pressed='true'] {
       color: #fff;
-      border-color: rgba(244, 162, 97, 0.6);
-      background: rgba(244, 162, 97, 0.18);
+      border-color: rgba(var(--c1-rgb), 0.6);
+      background: rgba(var(--c1-rgb), 0.18);
     }
   }
 `
@@ -255,12 +255,13 @@ const Loading = styled.div`
   pointer-events: none;
 `
 
-const Explorer = ({ onClose }) => {
+const Explorer = ({ onClose, initial }) => {
+  const start = clientCountries.find((x) => x.code === initial) || home
   const stageRef = useRef(null)
   const globeRef = useRef(null)
   const pinsRef = useRef({})
-  const [active, setActive] = useState(home.code)
-  const activeRef = useRef(home.code)
+  const [active, setActive] = useState(start.code)
+  const activeRef = useRef(start.code)
   activeRef.current = active
   const [loaded, setLoaded] = useState(false)
 
@@ -281,6 +282,7 @@ const Explorer = ({ onClose }) => {
 
   useEffect(() => {
     const el = stageRef.current
+    const accent = getComputedStyle(document.documentElement).getPropertyValue('--c1-rgb').trim() || '141, 177, 255'
     const arcs = clientCountries
       .filter((c) => !c.home)
       .map((c) => ({ startLat: home.coords[0], startLng: home.coords[1], endLat: c.coords[0], endLng: c.coords[1] }))
@@ -296,7 +298,7 @@ const Explorer = ({ onClose }) => {
       .atmosphereColor('#7aa7ff')
       .atmosphereAltitude(0.22)
       .arcsData(arcs)
-      .arcColor(() => ['rgba(244,162,97,0.9)', 'rgba(232,93,117,0.9)'])
+      .arcColor(() => [`rgba(${accent},0.95)`, `rgba(${accent},0.35)`])
       .arcAltitudeAutoScale(0.45)
       .arcStroke(0.55)
       .arcDashLength(0.45)
@@ -304,7 +306,7 @@ const Explorer = ({ onClose }) => {
       .arcDashInitialGap(() => Math.random())
       .arcDashAnimateTime(2600)
       .ringsData(clientCountries.map((c) => ({ lat: c.coords[0], lng: c.coords[1] })))
-      .ringColor(() => (t) => `rgba(244,162,97,${1 - t})`)
+      .ringColor(() => (t) => `rgba(${accent},${1 - t})`)
       .ringMaxRadius(3.2)
       .ringPropagationSpeed(2.2)
       .ringRepeatPeriod(1400)
@@ -341,7 +343,9 @@ const Explorer = ({ onClose }) => {
     world.controls().enableDamping = true
     world.controls().minDistance = 140
     world.controls().maxDistance = 600
-    world.pointOfView({ lat: home.coords[0], lng: home.coords[1], altitude: 2.4 })
+    world.pointOfView({ lat: start.coords[0], lng: start.coords[1], altitude: initial ? 1.8 : 2.4 })
+    // Opened from a country chip: stay on that country instead of drifting away.
+    if (initial) world.controls().autoRotate = false
     globeRef.current = world
 
     const onResize = () => world.width(el.clientWidth).height(el.clientHeight)

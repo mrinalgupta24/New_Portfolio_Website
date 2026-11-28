@@ -73,7 +73,7 @@ const Avatar = styled.span`
   font-family: 'Space Grotesk', sans-serif;
   font-weight: 700;
   font-size: 16px;
-  color: #fff;
+  color: var(--on-accent);
   background: ${({ theme }) => theme.gradient};
   overflow: hidden;
   img {

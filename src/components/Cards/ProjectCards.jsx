@@ -85,7 +85,7 @@ const Placeholder = styled.div`
   font-family: 'Space Grotesk', sans-serif;
   font-size: 28px;
   font-weight: 700;
-  color: #fff;
+  color: var(--on-accent);
   background: ${({ theme }) => theme.gradient};
 `
 
@@ -169,6 +169,13 @@ const Title = styled.h3`
   }
 `
 
+const Outcome = styled.p`
+  font-size: ${({ $featured }) => ($featured ? '17px' : '15px')};
+  font-weight: 600;
+  line-height: 1.4;
+  color: ${({ theme }) => theme.primary};
+`
+
 const Description = styled.p`
   font-size: ${({ $featured }) => ($featured ? '15.5px' : '14.5px')};
   line-height: 1.7;
@@ -202,12 +209,6 @@ const Highlights = styled.ul`
       color: ${({ theme }) => theme.primary};
     }
   }
-`
-
-const Note = styled.span`
-  font-size: 13px;
-  font-style: italic;
-  color: ${({ theme }) => theme.text_secondary};
 `
 
 const Tags = styled.div`
@@ -282,10 +283,13 @@ const ProjectCards = React.forwardRef(({ project, setOpenModal, index = 0 }, ref
         </Links>
       </ImageWrap>
       <Body $featured={featured}>
-        <Kicker $featured={featured}>{featured ? `★ Featured · ${project.date}` : project.date}</Kicker>
+        <Kicker $featured={featured}>
+          {String(index + 1).padStart(2, '0')} · {featured ? `Featured · ${project.date}` : project.date}
+        </Kicker>
         <Title $featured={featured}>
           {project.title} <HiArrowUpRight />
         </Title>
+        {project.outcome && <Outcome $featured={featured}>{project.outcome}</Outcome>}
         <Description $featured={featured}>{project.description}</Description>
         {featured && project.highlights?.length > 0 && (
           <Highlights>
@@ -296,7 +300,6 @@ const ProjectCards = React.forwardRef(({ project, setOpenModal, index = 0 }, ref
             ))}
           </Highlights>
         )}
-        {project.note && <Note>{project.note}</Note>}
         <Tags>
           {project.tags?.map((tag) => (
             <Chip key={tag}>{tag}</Chip>

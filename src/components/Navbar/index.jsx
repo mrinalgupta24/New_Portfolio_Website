@@ -5,6 +5,7 @@ import { HiX } from 'react-icons/hi'
 import { HiMagnifyingGlass } from 'react-icons/hi2'
 import { Bio } from '../../data/constants'
 import { openPalette } from '../CommandPalette'
+import { useIntroDone } from '../Intro/context'
 import avatar from '../../images/mrinalgupta-avatar.webp'
 import {
   Nav, NavInner, NavLogo, LogoMark, NavItems, NavLink, ActivePill, Actions,
@@ -27,6 +28,7 @@ const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false)
   const [active, setActive] = useState('about')
   const [scrolled, setScrolled] = useState(false)
+  const ready = useIntroDone()
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20)
@@ -54,7 +56,7 @@ const Navbar = () => {
   return (
     <Nav
       initial={{ y: -80, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
+      animate={ready ? { y: 0, opacity: 1 } : { y: -80, opacity: 0 }}
       transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
     >
       <NavInner $scrolled={scrolled}>

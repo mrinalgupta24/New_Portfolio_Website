@@ -25,7 +25,7 @@ import {
   HiSparkles, HiChatBubbleLeftRight, HiCpuChip, HiArrowPath, HiCodeBracketSquare, HiWrench,
   HiExclamationTriangle, HiMagnifyingGlassCircle, HiBugAnt, HiArrowTrendingUp, HiClock, HiGlobeAlt,
   HiServerStack, HiLockClosed, HiArrowsRightLeft, HiLink, HiKey, HiLifebuoy, HiSignal, HiCursorArrowRays, HiShieldCheck,
-  HiCloudArrowUp,
+  HiCloudArrowUp, HiArrowPathRoundedSquare, HiTableCells, HiCheckBadge, HiDocumentMagnifyingGlass, HiPuzzlePiece,
 } from 'react-icons/hi2'
 
 // Every skill chip name -> icon + brand colour. A null colour follows the theme text colour,
@@ -34,7 +34,7 @@ export const skillIcons = {
   // AI & Automation
   LLMs: { Icon: HiSparkles, color: '#a78bfa' },
   'Prompt Engineering': { Icon: HiChatBubbleLeftRight, color: '#f472b6' },
-  'AI Agents': { Icon: HiCpuChip, color: '#f4a261' },
+  'AI Agents': { Icon: HiCpuChip, color: 'var(--c1)' },
   'Workflow Automation': { Icon: HiArrowPath, color: '#34d399' },
   MCP: { Icon: Mcp, color: null },
   n8n: { Icon: N8n, color: null },
@@ -61,7 +61,7 @@ export const skillIcons = {
   'Serverless Functions': { Icon: HiCloudArrowUp, color: '#a78bfa' },
   'Better Stack': { Icon: HiSignal, color: '#34d399' },
   'Microsoft Clarity': { Icon: HiCursorArrowRays, color: '#4F9BF7' },
-  'Uptime Monitoring': { Icon: HiSignal, color: '#f4a261' },
+  'Uptime Monitoring': { Icon: HiSignal, color: 'var(--c1)' },
   'Web Security Headers': { Icon: HiShieldCheck, color: '#34d399' },
   Vite: { Icon: SiVite, color: '#A78BFA' },
   'Node.js': { Icon: SiNodedotjs, color: '#5FA04E' },
@@ -70,8 +70,15 @@ export const skillIcons = {
   'Three.js': { Icon: SiThreedotjs, color: null },
   WebGL: { Icon: SiWebgl, color: '#E34F26' },
 
+  // Data Engineering (Metabase and Google Sheets use their brand logos, listed under Tools below)
+  'ETL Pipelines': { Icon: HiArrowPathRoundedSquare, color: '#60a5fa' },
+  'Data Mapping': { Icon: HiTableCells, color: '#34d399' },
+  'Data Validation': { Icon: HiCheckBadge, color: '#a78bfa' },
+  'Data Quality Checks': { Icon: HiDocumentMagnifyingGlass, color: '#f472b6' },
+  'ERP Integration': { Icon: HiPuzzlePiece, color: '#fbbf24' },
+
   // Technical Support
-  Troubleshooting: { Icon: HiWrench, color: '#f4a261' },
+  Troubleshooting: { Icon: HiWrench, color: 'var(--c1)' },
   'Incident Management': { Icon: HiExclamationTriangle, color: '#fbbf24' },
   'Root Cause Analysis': { Icon: HiMagnifyingGlassCircle, color: '#60a5fa' },
   'Bug Reproduction': { Icon: HiBugAnt, color: '#f87171' },
@@ -89,7 +96,7 @@ export const skillIcons = {
 
   // Monitoring
   'AWS CloudWatch': { Icon: SiAmazoncloudwatch, color: '#FF4F8B' },
-  Datadog: { Icon: SiDatadog, color: '#8b5cf6' },
+  Datadog: { Icon: SiDatadog, color: 'var(--c3)' },
   Grafana: { Icon: SiGrafana, color: '#F46800' },
   Prometheus: { Icon: SiPrometheus, color: '#E6522C' },
 
@@ -116,11 +123,11 @@ export const skillIcons = {
   // Networking & APIs
   'TCP/IP': { Icon: HiServerStack, color: '#60a5fa' },
   DNS: { Icon: HiGlobeAlt, color: '#34d399' },
-  'HTTP/HTTPS': { Icon: HiArrowsRightLeft, color: '#f4a261' },
+  'HTTP/HTTPS': { Icon: HiArrowsRightLeft, color: 'var(--c1)' },
   'SSL/TLS': { Icon: HiLockClosed, color: '#fbbf24' },
   'REST APIs': { Icon: HiCodeBracketSquare, color: '#a78bfa' },
   Webhooks: { Icon: HiLink, color: '#f472b6' },
-  SSO: { Icon: HiKey, color: '#e85d75' },
+  SSO: { Icon: HiKey, color: 'var(--fill)' },
   Postman: { Icon: SiPostman, color: '#FF6C37' },
   cURL: { Icon: SiCurl, color: '#73b7e8' },
 

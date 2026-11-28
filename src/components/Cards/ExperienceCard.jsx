@@ -132,6 +132,7 @@ const ExperienceCard = ({ experience, index = 0, compact = false, timeline = tru
   const current = /present/i.test(experience.date)
   return (
     <Item
+      className={timeline ? 'xp-item' : undefined}
       initial={{ opacity: 0, y: 30 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-60px' }}

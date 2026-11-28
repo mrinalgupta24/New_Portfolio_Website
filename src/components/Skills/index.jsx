@@ -124,10 +124,7 @@ const Tile = styled(motion.div)`
   ${({ $featured, theme }) =>
     $featured &&
     css`
-      background:
-        radial-gradient(120% 120% at 0% 0%, ${theme.primary + '1f'}, transparent 55%),
-        radial-gradient(120% 120% at 100% 100%, ${theme.accent2 + '1f'}, transparent 55%),
-        ${theme.card};
+      background: ${theme.card};
       border-color: ${theme.primary + '40'};
     `}
   @media (max-width: 860px) {
@@ -158,9 +155,8 @@ const IconBox = styled.span`
   flex-shrink: 0;
   border-radius: 14px;
   font-size: 21px;
-  color: #fff;
+  color: var(--on-accent);
   background: ${({ theme }) => theme.gradient};
-  box-shadow: 0 8px 22px -10px ${({ theme }) => theme.accent};
 `
 
 const Chips = styled.div`

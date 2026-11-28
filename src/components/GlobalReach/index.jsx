@@ -16,9 +16,9 @@ const spin = keyframes`
   to { transform: translateX(-50%); }
 `
 const pulse = keyframes`
-  0% { box-shadow: 0 0 0 0 rgba(244, 162, 97, 0.55); }
-  70% { box-shadow: 0 0 0 16px rgba(244, 162, 97, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(244, 162, 97, 0); }
+  0% { box-shadow: 0 0 0 0 rgba(var(--c1-rgb), 0.55); }
+  70% { box-shadow: 0 0 0 16px rgba(var(--c1-rgb), 0); }
+  100% { box-shadow: 0 0 0 0 rgba(var(--c1-rgb), 0); }
 `
 
 const Layout = styled.div`
@@ -50,7 +50,7 @@ const EarthButton = styled(motion.button)`
     position: absolute;
     inset: -8%;
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(122, 167, 255, 0.35) 52%, rgba(139, 92, 246, 0.18) 62%, transparent 72%);
+    background: radial-gradient(circle, rgba(122, 167, 255, 0.35) 52%, rgba(var(--c3-rgb), 0.18) 62%, transparent 72%);
     filter: blur(8px);
   }
 `
@@ -100,7 +100,7 @@ const ClickBadge = styled.span`
   white-space: nowrap;
   font-size: 14px;
   font-weight: 600;
-  color: #fff;
+  color: var(--on-accent);
   background: ${({ theme }) => theme.gradient};
   animation: ${pulse} 2.2s infinite;
   svg {
@@ -165,7 +165,8 @@ const Country = styled.button`
 `
 
 const GlobalReach = () => {
-  const [open, setOpen] = useState(false)
+  // null = closed, '' = open on the home view, otherwise the country code to open on.
+  const [open, setOpen] = useState(null)
 
   return (
     <Section id="reach">
@@ -180,7 +181,7 @@ const GlobalReach = () => {
           <Reveal>
             <EarthButton
               type="button"
-              onClick={() => setOpen(true)}
+              onClick={() => setOpen('')}
               aria-label="Open the interactive globe"
               whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.98 }}
@@ -198,7 +199,7 @@ const GlobalReach = () => {
             <Countries>
               <Grid>
                 {clientCountries.map((c) => (
-                  <Country key={c.code} type="button" onClick={() => setOpen(true)}>
+                  <Country key={c.code} type="button" onClick={() => setOpen(c.code)}>
                     <img src={flagFor(c.code)} alt="" width={26} height={17} loading="lazy" />
                     <div>
                       <span>{c.country}</span>
@@ -215,9 +216,9 @@ const GlobalReach = () => {
       {/* Portal to <body> so the full-screen globe sits above the navbar and chat button. */}
       {createPortal(
         <AnimatePresence>
-          {open && (
+          {open !== null && (
             <Suspense fallback={null}>
-              <Explorer key="explorer" onClose={() => setOpen(false)} />
+              <Explorer key="explorer" initial={open || undefined} onClose={() => setOpen(null)} />
             </Suspense>
           )}
         </AnimatePresence>,

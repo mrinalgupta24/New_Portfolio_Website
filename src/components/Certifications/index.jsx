@@ -12,7 +12,7 @@ const issuers = {
   azure: { icon: <VscAzure />, color: '#0089D6' },
   oracle: { icon: <SiOracle />, color: '#F80000' },
   salesforce: { icon: <SiSalesforce />, color: '#00A1E0' },
-  github: { icon: <SiGithub />, color: '#8b5cf6' },
+  github: { icon: <SiGithub />, color: '#9aa4b2' },
 }
 
 const Grid = styled.div`
