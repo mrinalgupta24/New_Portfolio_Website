@@ -127,8 +127,21 @@ Rules for this answer:
 - Every bullet must be about the same length. One fact per bullet, no lists inside a bullet, no repeated facts.
 - Plain, specific words. Never use: evident, proven, extensive, valuable addition, leverage, utilize, robust, seamless,
   end-to-end, passionate, dynamic, spearheaded, showcases, demonstrates. No closing sales sentence.
-- If a requirement is not in the profile, the bullet says "Not in the profile yet." instead of stretching.
-- In the META tag also add "match": a whole number from 0 to 100, how much of the job's key requirements
-  the profile covers. Be honest: each requirement marked "Not in the profile yet" lowers it.
-  Example tag: <<META{"match":78,"actions":["email","resume"],"followups":[...]}>>
+- If a requirement is not in the profile, name the closest related experience instead (e.g. AWS work for a GCP
+  requirement). Only if nothing is close, say "Not in the profile yet."
+- In the META tag also add "match": a whole number from 0 to 100. Score it in two steps.
+  Step 1, pick the band from the job's DOMAIN (what the role mainly does), not from individual tools:
+  * 80 to 95: Mrinal's home domains. Implementation or onboarding engineer, solutions or customer success engineer,
+    technical or AI consultant, forward-deployed engineer, AI or LLM engineer, AI agents or automation, data engineer
+    or ETL, integration engineer, cloud or DevOps engineer, SRE, software engineer, technical solutions or
+    sales engineer, technical account manager.
+  * 65 to 79: close tech roles. Technical product manager, technical project manager, QA or test automation,
+    data or business analyst, technical support engineer (L2/L3) or application support with real engineering work.
+  * 40 to 60: support-heavy roles. Customer or IT support, helpdesk, L1 support, service desk, NOC operator.
+  * 10 to 35: non-tech roles. Sales, marketing, HR, finance, operations, design, content, teaching.
+  Step 2, place the score inside that band: start at the top of the band and take off 2 to 4 points for each
+  must-have requirement the profile lacks. Never leave the band because of missing nice-to-haves, a specific
+  tool, a framework or a few years of experience. A job asking for more years than Mrinal has stays in its band.
+  Also add "band": "core", "close", "support" or "nontech" for the band you picked in step 1.
+  Example tag: <<META{"band":"core","match":86,"actions":["email","resume"],"followups":[...]}>>
 - Actions must include "email" and "resume".`

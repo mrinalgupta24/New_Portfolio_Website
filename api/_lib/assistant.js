@@ -133,6 +133,9 @@ function createSplitter(send) {
   }
 }
 
+// Score ranges per job domain (see JOB_MATCH_PROMPT in knowledge.js).
+const BANDS = { core: [80, 95], close: [65, 79], support: [40, 60], nontech: [10, 35] }
+
 function parseMeta(raw) {
   const meta = { actions: [], followups: [] }
   const json = raw.match(/\{[\s\S]*\}/)
@@ -145,7 +148,11 @@ function parseMeta(raw) {
       .map((q) => q.trim())
       .slice(0, 3)
     const match = Number(data.match)
-    if (data.match != null && Number.isFinite(match)) meta.match = Math.max(0, Math.min(100, Math.round(match)))
+    if (data.match != null && Number.isFinite(match)) {
+      // Keep the score inside the band for the job's domain, so a missing tool can't sink a core-domain role.
+      const [lo, hi] = BANDS[data.band] || [0, 100]
+      meta.match = Math.max(lo, Math.min(hi, Math.round(match)))
+    }
   } catch {
     /* a malformed tag just means no buttons for this answer */
   }
