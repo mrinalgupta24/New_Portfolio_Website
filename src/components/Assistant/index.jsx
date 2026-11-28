@@ -1,9 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react'
 import styled, { keyframes } from 'styled-components'
 import { AnimatePresence, motion } from 'framer-motion'
-import { HiSparkles, HiXMark, HiPaperAirplane, HiArrowPath } from 'react-icons/hi2'
-import Robot from './Robot'
+import { toast } from 'react-toastify'
+import {
+  HiSparkles, HiXMark, HiPaperAirplane, HiArrowPath, HiClipboardDocumentCheck, HiEnvelope, HiDocumentText,
+  HiArrowRight, HiClipboardDocument, HiChatBubbleLeftEllipsis, HiBriefcase, HiCheck,
+} from 'react-icons/hi2'
+import { FaLinkedinIn } from 'react-icons/fa6'
+import Mira from './Mira'
 import { Bio } from '../../data/constants'
+import { openProject, prefillContact } from '../../utils/events'
 
 // Shown only once the server has a Gemini key (set VITE_ASSISTANT_ENABLED=true alongside GEMINI_API_KEY).
 export const ASSISTANT_ENABLED = import.meta.env.VITE_ASSISTANT_ENABLED === 'true'
@@ -19,17 +25,37 @@ const SUGGESTIONS = [
   'How can I contact him?',
 ]
 
+// What each action the AI can attach to an answer looks like and does (see api/_lib/knowledge.js).
+const SECTIONS = {
+  experience: 'Experience',
+  process: 'How I work',
+  skills: 'Skills',
+  projects: 'Projects',
+  certifications: 'Certifications',
+  education: 'Education',
+  contact: 'Contact',
+}
+const PROJECTS = {
+  'galaxy-ai': 'Keychain Galaxy AI',
+  'alert-agent': 'AI Alert Agent',
+  'ticket-triage': 'AI Ticket Triage Agent',
+  'uptime-fury': 'Uptime Fury',
+  'nft-marketplace': 'NFT Marketplace',
+  monumatic: 'Monumatic',
+}
+const JOB_LIMIT = 6000
+
 const GREETING = {
   role: 'assistant',
-  content: `Hi! I'm Mrinal's AI. Ask me anything about his experience, AI projects, skills or certifications.`,
+  content: `Hi! I'm Mira, Mrinal's AI. Ask me anything about his experience, projects, skills or certifications.`,
 }
 
 /* ---------- styles ---------- */
 
 const pulse = keyframes`
-  0% { box-shadow: 0 0 0 0 rgba(232, 93, 117, 0.55); }
-  70% { box-shadow: 0 0 0 14px rgba(232, 93, 117, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(232, 93, 117, 0); }
+  0% { box-shadow: 0 0 0 0 rgba(var(--fill-rgb), 0.55); }
+  70% { box-shadow: 0 0 0 14px rgba(var(--fill-rgb), 0); }
+  100% { box-shadow: 0 0 0 0 rgba(var(--fill-rgb), 0); }
 `
 const blink = keyframes`
   0%, 80%, 100% { opacity: 0.25; transform: translateY(0); }
@@ -52,18 +78,15 @@ const Launcher = styled(motion.button)`
   font-family: inherit;
   font-size: 14.5px;
   font-weight: 600;
-  color: #fff;
+  color: var(--on-accent);
   background: ${({ theme }) => theme.gradient};
-  box-shadow: 0 14px 36px -12px ${({ theme }) => theme.accent};
-  animation: ${pulse} 2.6s infinite;
   .bot {
     display: grid;
     place-items: center;
     width: 40px;
     height: 40px;
     border-radius: 50%;
-    background: rgba(16, 16, 26, 0.55);
-    border: 1.5px solid rgba(255, 255, 255, 0.55);
+    background: ${({ theme }) => theme.bg};
   }
   @media (max-width: 520px) {
     right: 14px;
@@ -109,7 +132,6 @@ const Header = styled.header`
   gap: 12px;
   padding: 16px 16px 14px;
   border-bottom: 1px solid ${({ theme }) => theme.border};
-  background: radial-gradient(120% 140% at 0% 0%, rgba(244, 162, 97, 0.16), transparent 60%);
   .who {
     flex: 1;
     min-width: 0;
@@ -150,8 +172,8 @@ const HeadAvatar = styled.div`
   height: 44px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: ${({ theme }) => theme.gradient};
-  box-shadow: 0 6px 18px -8px ${({ theme }) => theme.accent};
+  background: ${({ theme }) => theme.bgLight};
+  border: 1px solid ${({ theme }) => theme.primary + '55'};
 `
 
 const pop = keyframes`
@@ -233,7 +255,7 @@ const Bubble = styled(motion.div)`
     $user
       ? `
     align-self: flex-end;
-    color: #fff;
+    color: var(--on-accent);
     background: ${theme.gradient};
     border-bottom-right-radius: 6px;
   `
@@ -246,7 +268,7 @@ const Bubble = styled(motion.div)`
   `}
   strong {
     font-weight: 600;
-    color: ${({ $user, theme }) => ($user ? '#fff' : theme.primary)};
+    color: ${({ $user, theme }) => ($user ? 'var(--on-accent)' : theme.primary)};
   }
   a {
     color: inherit;
@@ -303,14 +325,27 @@ const Suggestions = styled.div`
       background: ${({ theme }) => theme.primary + '22'};
     }
   }
+  /* the job-match entry point stands out from the plain questions */
+  .job {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+    color: ${({ theme }) => theme.onAccent};
+    background: ${({ theme }) => theme.fill};
+    border-color: ${({ theme }) => theme.fill};
+    &:hover {
+      background: ${({ theme }) => theme.primary};
+    }
+  }
 `
 
 const Composer = styled.form`
   display: flex;
   align-items: flex-end;
   gap: 10px;
-  padding: 12px 14px 14px;
-  border-top: 1px solid ${({ theme }) => theme.border};
+  padding: ${({ $job }) => ($job ? '0 14px 14px' : '12px 14px 14px')};
+  border-top: ${({ $job, theme }) => ($job ? '0' : `1px solid ${theme.border}`)};
   textarea {
     flex: 1;
     resize: none;
@@ -341,7 +376,7 @@ const Composer = styled.form`
     border-radius: 14px;
     cursor: pointer;
     font-size: 18px;
-    color: #fff;
+    color: var(--on-accent);
     background: ${({ theme }) => theme.gradient};
     &:disabled {
       opacity: 0.45;
@@ -356,6 +391,153 @@ const Footnote = styled.p`
   text-align: center;
   color: ${({ theme }) => theme.text_secondary};
   opacity: 0.8;
+`
+
+const Actions = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: -4px 0 2px;
+  button,
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    color: ${({ theme }) => theme.text_primary};
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid ${({ theme }) => theme.borderStrong};
+    transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    svg {
+      font-size: 14px;
+      color: ${({ theme }) => theme.primary};
+    }
+    &:hover {
+      border-color: ${({ theme }) => theme.primary};
+    }
+  }
+  .primary {
+    color: ${({ theme }) => theme.onAccent};
+    background: ${({ theme }) => theme.fill};
+    border-color: ${({ theme }) => theme.fill};
+    svg {
+      color: inherit;
+    }
+    &:hover {
+      background: ${({ theme }) => theme.primary};
+    }
+  }
+`
+
+const CopyBtn = styled.button`
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: -6px 0 0 2px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  color: ${({ theme, $done }) => ($done ? '#34d399' : theme.text_secondary)};
+  background: transparent;
+  transition: background 0.2s ease, color 0.2s ease;
+  svg {
+    font-size: 14px;
+  }
+  &:hover {
+    color: ${({ theme, $done }) => ($done ? '#34d399' : theme.text_primary)};
+    background: rgba(255, 255, 255, 0.06);
+  }
+`
+
+const Followups = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 2px;
+  span {
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: ${({ theme }) => theme.text_secondary};
+  }
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+    color: ${({ theme }) => theme.primary};
+    background: ${({ theme }) => theme.primary + '12'};
+    border: 1px solid ${({ theme }) => theme.primary + '33'};
+    transition: background 0.2s ease;
+    &:hover {
+      background: ${({ theme }) => theme.primary + '22'};
+    }
+  }
+`
+
+const JobBar = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 14px;
+  padding: 8px 10px 8px 12px;
+  border-radius: 12px 12px 0 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: ${({ theme }) => theme.primary};
+  background: ${({ theme }) => theme.primary + '14'};
+  border: 1px solid ${({ theme }) => theme.primary + '33'};
+  border-bottom: 0;
+  svg {
+    flex-shrink: 0;
+    font-size: 15px;
+  }
+  .count {
+    margin-left: auto;
+    font-weight: 500;
+    color: ${({ theme }) => theme.text_secondary};
+    font-variant-numeric: tabular-nums;
+  }
+  button {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.08);
+    color: ${({ theme }) => theme.text_secondary};
+    cursor: pointer;
+  }
+`
+
+const Caret = styled.span`
+  display: inline-block;
+  width: 7px;
+  height: 14px;
+  margin-left: 2px;
+  vertical-align: -2px;
+  border-radius: 2px;
+  background: ${({ theme }) => theme.primary};
+  animation: ${keyframes`50% { opacity: 0; }`} 0.9s steps(1) infinite;
 `
 
 /* ---------- tiny formatter: **bold**, bullets, links, emails ---------- */
@@ -412,35 +594,178 @@ const AssistantWidget = () => {
   const [messages, setMessages] = useState([GREETING])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
+  const [jobMode, setJobMode] = useState(false)
   const [hello, setHello] = useState(false)
   const listRef = useRef(null)
   const inputRef = useRef(null)
   const pendingQuestion = useRef(null)
 
-  const send = async (text) => {
+  const updateLast = (patch) =>
+    setMessages((all) => {
+      const copy = [...all]
+      const last = copy[copy.length - 1]
+      copy[copy.length - 1] = { ...last, ...(typeof patch === 'function' ? patch(last) : patch) }
+      return copy
+    })
+
+  const send = async (text, options = {}) => {
+    const job = options.job ?? jobMode
     const question = (text ?? input).trim()
     if (!question || loading) return
-    const next = [...messages, { role: 'user', content: question }]
-    setMessages(next)
+    const userMessage = job
+      ? { role: 'user', content: question, label: `Job description pasted (${question.length.toLocaleString()} characters)` }
+      : { role: 'user', content: question }
+    const history = [...messages, userMessage]
+    setMessages([...history, { role: 'assistant', content: '', streaming: true }])
     setInput('')
+    setJobMode(false)
     setLoading(true)
     try {
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: next.filter((m) => m !== GREETING) }),
+        body: JSON.stringify({
+          mode: job ? 'job' : 'chat',
+          messages: history.filter((m) => m !== GREETING && !m.error).map(({ role, content }) => ({ role, content })),
+        }),
       })
-      const data = await res.json().catch(() => ({}))
-      const reply = res.ok && data.reply ? data.reply : data.error || 'Something went wrong. Please try again.'
-      setMessages((m) => [...m, { role: 'assistant', content: reply, error: !res.ok }])
+      const type = res.headers.get('content-type') || ''
+      if (!res.ok || !type.includes('ndjson') || !res.body) {
+        const data = await res.json().catch(() => ({}))
+        updateLast({ content: data.error || 'Something went wrong. Please try again.', error: true, streaming: false })
+        return
+      }
+      // Read the answer as it streams in, one JSON event per line.
+      const reader = res.body.getReader()
+      const decoder = new TextDecoder()
+      let buffer = ''
+      for (;;) {
+        const { value, done } = await reader.read()
+        if (done) break
+        buffer += decoder.decode(value, { stream: true })
+        let nl
+        while ((nl = buffer.indexOf('\n')) >= 0) {
+          const line = buffer.slice(0, nl).trim()
+          buffer = buffer.slice(nl + 1)
+          if (!line) continue
+          let event
+          try {
+            event = JSON.parse(line)
+          } catch {
+            continue
+          }
+          if (event.type === 'token') updateLast((m) => ({ content: m.content + event.text }))
+          else if (event.type === 'done') updateLast({ meta: event.meta, streaming: false })
+          else if (event.type === 'error') updateLast({ content: event.error, error: true, streaming: false })
+        }
+      }
+      updateLast((m) => ({ streaming: false, content: m.content.trim() || 'Something went wrong. Please try again.' }))
     } catch {
-      setMessages((m) => [
-        ...m,
-        { role: 'assistant', content: `I can't connect right now. You can email Mrinal at ${Bio.email}.`, error: true },
-      ])
+      updateLast({ content: `I can't connect right now. You can email Mrinal at ${Bio.email}.`, error: true, streaming: false })
     } finally {
       setLoading(false)
     }
+  }
+
+  // On small screens the chat covers the page, so close it before taking the visitor somewhere.
+  const leaveChatIfFullScreen = () => {
+    if (window.matchMedia('(max-width: 520px)').matches) setOpen(false)
+  }
+  const goTo = (id) => {
+    leaveChatIfFullScreen()
+    setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }), 120)
+  }
+  const copyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(Bio.email)
+      toast.success('Email copied to clipboard')
+    } catch {
+      window.location.href = `mailto:${Bio.email}`
+    }
+  }
+  // "Send this question to Mrinal": fill the contact form with what the visitor asked.
+  const handOff = (question) => {
+    prefillContact(
+      'A question from your portfolio chat',
+      `Hi Mrinal, I asked Mira this but she didn't have the answer:\n\n"${question}"\n\n`
+    )
+    setOpen(false)
+    setTimeout(() => document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' }), 150)
+  }
+
+  const renderAction = (action, question) => {
+    if (action === 'email')
+      return [
+        <a key="mail" className="primary" href={`mailto:${Bio.email}`}>
+          <HiEnvelope /> Email Mrinal
+        </a>,
+        <button key="copy" type="button" onClick={copyEmail}>
+          <HiClipboardDocument /> Copy email
+        </button>,
+      ]
+    if (action === 'resume')
+      return (
+        <a key="resume" href={Bio.resume} target="_blank" rel="noopener noreferrer">
+          <HiDocumentText /> View resume
+        </a>
+      )
+    if (action === 'linkedin')
+      return (
+        <a key="linkedin" href={Bio.linkedin} target="_blank" rel="noopener noreferrer">
+          <FaLinkedinIn /> LinkedIn
+        </a>
+      )
+    if (action === 'handoff')
+      return (
+        <button key="handoff" type="button" className="primary" onClick={() => handOff(question)}>
+          <HiChatBubbleLeftEllipsis /> Send this question to Mrinal
+        </button>
+      )
+    const [kind, target] = action.split(':')
+    if (kind === 'section' && SECTIONS[target])
+      return (
+        <button key={action} type="button" onClick={() => goTo(target)}>
+          <HiArrowRight /> Go to {SECTIONS[target]}
+        </button>
+      )
+    if (kind === 'project' && PROJECTS[target])
+      return (
+        <button
+          key={action}
+          type="button"
+          onClick={() => {
+            leaveChatIfFullScreen()
+            openProject(PROJECTS[target])
+          }}
+        >
+          <HiArrowRight /> Open {PROJECTS[target]}
+        </button>
+      )
+    return null
+  }
+
+  const [copied, setCopied] = useState(null)
+  const copyMessage = async (text, index) => {
+    const plain = text.replace(/\*\*([^*]+)\*\*/g, '$1').replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g, '$1 ($2)')
+    try {
+      await navigator.clipboard.writeText(plain)
+    } catch {
+      // Older browsers: fall back to a hidden textarea.
+      const area = document.createElement('textarea')
+      area.value = plain
+      document.body.appendChild(area)
+      area.select()
+      document.execCommand('copy')
+      area.remove()
+    }
+    setCopied(index)
+    setTimeout(() => setCopied((c) => (c === index ? null : c)), 2000)
+  }
+
+  const startJobMode = () => {
+    setJobMode(true)
+    setInput('')
+    setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 50)
   }
 
   // Say hi once per visit, a few seconds after load.
@@ -497,7 +822,9 @@ const AssistantWidget = () => {
     return () => window.removeEventListener('keydown', onKey)
   }, [open])
 
-  const showSuggestions = messages.length === 1 && !loading
+  const showSuggestions = messages.length === 1 && !loading && !jobMode
+  const last = messages[messages.length - 1]
+  const thinking = loading && last?.streaming && !last.content
 
   return (
     <>
@@ -509,7 +836,8 @@ const AssistantWidget = () => {
             setOpen(true)
           }}
         >
-          Hi! 👋 Ask me about Mrinal
+          <Mira size={22} track={false} />
+          Hi! I'm Mira. Ask me about Mrinal
           <button
             type="button"
             aria-label="Dismiss"
@@ -530,7 +858,7 @@ const AssistantWidget = () => {
               dismissHello()
               setOpen(true)
             }}
-            aria-label="Ask my AI, Mrinal's assistant"
+            aria-label="Ask Mira, Mrinal's AI assistant"
             initial={{ opacity: 0, scale: 0.6, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.6 }}
@@ -539,9 +867,9 @@ const AssistantWidget = () => {
             whileTap={{ scale: 0.95 }}
           >
             <span className="bot">
-              <Robot size={34} />
+              <Mira size={32} />
             </span>
-            <span className="label">Ask my AI</span>
+            <span className="label">Ask Mira</span>
           </Launcher>
         )}
       </AnimatePresence>
@@ -551,7 +879,7 @@ const AssistantWidget = () => {
           <Panel
             key="panel"
             role="dialog"
-            aria-label="Ask Mrinal's AI"
+            aria-label="Ask Mira, Mrinal's AI"
             initial={{ opacity: 0, y: 30, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.97, transition: { duration: 0.18 } }}
@@ -560,15 +888,25 @@ const AssistantWidget = () => {
           >
             <Header>
               <HeadAvatar>
-                <Robot size={36} waveEvery={5} />
+                <Mira size={34} thinking={thinking} />
               </HeadAvatar>
               <div className="who">
                 <strong>
-                  Mrinal's AI <HiSparkles />
+                  Mira <HiSparkles />
                 </strong>
-                <span>Answers from his resume</span>
+                <span>{thinking ? 'Thinking…' : "Mrinal's AI · answers from his resume"}</span>
               </div>
-              <IconBtn onClick={() => setMessages([GREETING])} aria-label="Start a new chat" title="New chat">
+              <IconBtn onClick={startJobMode} aria-label="Match a job description" title="Match a job description">
+                <HiBriefcase />
+              </IconBtn>
+              <IconBtn
+                onClick={() => {
+                  setMessages([GREETING])
+                  setJobMode(false)
+                }}
+                aria-label="Start a new chat"
+                title="New chat"
+              >
                 <HiArrowPath />
               </IconBtn>
               <IconBtn onClick={() => setOpen(false)} aria-label="Close chat">
@@ -577,19 +915,56 @@ const AssistantWidget = () => {
             </Header>
 
             <Messages ref={listRef} aria-live="polite">
-              {messages.map((m, i) => (
-                <Bubble
-                  key={i}
-                  $user={m.role === 'user'}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.25 }}
-                >
-                  <Formatted text={m.content} />
-                </Bubble>
-              ))}
-              {loading && (
-                <Typing aria-label="Thinking">
+              {messages.map((m, i) => {
+                if (m.role === 'assistant' && m.streaming && !m.content) return null
+                const isLast = i === messages.length - 1
+                const question = messages[i - 1]?.role === 'user' ? messages[i - 1].content : ''
+                const actions = (m.meta?.actions || []).flatMap((a) => renderAction(a, question)).filter(Boolean)
+                return (
+                  <React.Fragment key={i}>
+                    <Bubble
+                      $user={m.role === 'user'}
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.25 }}
+                    >
+                      {m.label ? (
+                        <p>
+                          <HiClipboardDocumentCheck style={{ verticalAlign: '-2px', marginRight: 6 }} />
+                          {m.label}
+                        </p>
+                      ) : (
+                        <Formatted text={m.content} />
+                      )}
+                      {m.streaming && <Caret aria-hidden />}
+                    </Bubble>
+                    {m.role === 'assistant' && !m.streaming && !m.error && m !== GREETING && (
+                      <CopyBtn
+                        type="button"
+                        $done={copied === i}
+                        onClick={() => copyMessage(m.content, i)}
+                        aria-label={copied === i ? 'Copied' : 'Copy this answer'}
+                      >
+                        {copied === i ? <HiCheck /> : <HiClipboardDocument />}
+                        {copied === i ? 'Copied' : 'Copy'}
+                      </CopyBtn>
+                    )}
+                    {!m.streaming && actions.length > 0 && <Actions>{actions}</Actions>}
+                    {isLast && !loading && m.meta?.followups?.length > 0 && (
+                      <Followups>
+                        <span>Ask next</span>
+                        {m.meta.followups.map((q) => (
+                          <button key={q} type="button" onClick={() => send(q, { job: false })}>
+                            {q}
+                          </button>
+                        ))}
+                      </Followups>
+                    )}
+                  </React.Fragment>
+                )
+              })}
+              {thinking && (
+                <Typing aria-label="Mira is thinking">
                   <span />
                   <span />
                   <span />
@@ -599,15 +974,30 @@ const AssistantWidget = () => {
 
             {showSuggestions && (
               <Suggestions>
+                <button type="button" className="job" onClick={startJobMode}>
+                  <HiClipboardDocumentCheck /> Match my job description
+                </button>
                 {SUGGESTIONS.map((s) => (
-                  <button key={s} type="button" onClick={() => send(s)}>
+                  <button key={s} type="button" onClick={() => send(s, { job: false })}>
                     {s}
                   </button>
                 ))}
               </Suggestions>
             )}
 
+            {jobMode && (
+              <JobBar>
+                <HiClipboardDocumentCheck /> Paste a job description and Mira will match it to Mrinal's experience
+                <span className="count">
+                  {input.length.toLocaleString()} / {JOB_LIMIT.toLocaleString()}
+                </span>
+                <button type="button" aria-label="Cancel job match" onClick={() => setJobMode(false)}>
+                  <HiXMark />
+                </button>
+              </JobBar>
+            )}
             <Composer
+              $job={jobMode}
               onSubmit={(e) => {
                 e.preventDefault()
                 send()
@@ -615,19 +1005,19 @@ const AssistantWidget = () => {
             >
               <textarea
                 ref={inputRef}
-                rows={1}
+                rows={jobMode ? 6 : 1}
                 value={input}
-                maxLength={600}
-                placeholder="Ask about Mrinal..."
+                maxLength={jobMode ? JOB_LIMIT : 600}
+                placeholder={jobMode ? 'Paste the job description here…' : 'Ask about Mrinal...'}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey) {
+                  if (e.key === 'Enter' && !e.shiftKey && !jobMode) {
                     e.preventDefault()
                     send()
                   }
                 }}
               />
-              <button type="submit" disabled={!input.trim() || loading} aria-label="Send">
+              <button type="submit" disabled={!input.trim() || loading} aria-label={jobMode ? 'Match job description' : 'Send'}>
                 <HiPaperAirplane />
               </button>
             </Composer>

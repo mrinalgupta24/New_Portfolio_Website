@@ -72,17 +72,12 @@ const Eyebrow = styled.span`
     height: 6px;
     border-radius: 50%;
     background: ${({ theme }) => theme.primary};
-    box-shadow: 0 0 10px ${({ theme }) => theme.primary};
   }
 `
 
+// Kept under its old name: the highlighted word is now one solid accent colour, not an animated gradient.
 export const GradientText = styled.span`
-  background: ${({ theme }) => theme.gradient};
-  background-size: 200% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: ${keyframes`to { background-position: 200% center; }`} 6s linear infinite;
+  color: ${({ theme }) => theme.primary};
 `
 
 const HeaderTitle = styled.h2`
@@ -150,8 +145,8 @@ const Blob = styled.div`
   border-radius: 50%;
   /* A radial gradient instead of filter: blur() looks the same but avoids re-blurring a huge
      layer every frame, which makes Safari and low-end phones stutter. */
-  background: radial-gradient(circle at center, ${({ $color }) => $color} 0%, ${({ $color }) => $color + '00'} 68%);
-  opacity: ${({ theme }) => (theme.mode === 'dark' ? 0.32 : 0.22)};
+  background: radial-gradient(circle at center, rgba(${({ $rgb }) => $rgb}, 1) 0%, rgba(${({ $rgb }) => $rgb}, 0) 68%);
+  opacity: 0.22;
   will-change: transform;
   animation: ${drift} ${({ $duration }) => $duration}s ease-in-out infinite;
   @media (max-width: 768px) {
@@ -168,15 +163,45 @@ const Noise = styled.div`
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 `
 
-export const Background = () => (
+const Spot = styled.div`
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 30%), rgba(var(--c1-rgb), 0.06), transparent 60%);
+  @media (hover: none), (prefers-reduced-motion: reduce) {
+    display: none;
+  }
+`
+
+export const Background = () => {
+  const spot = React.useRef(null)
+  React.useEffect(() => {
+    const el = spot.current
+    if (!el) return
+    let frame = 0
+    const onMove = (e) => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        el.style.setProperty('--mx', `${e.clientX}px`)
+        el.style.setProperty('--my', `${e.clientY}px`)
+        el.style.opacity = 1
+      })
+    }
+    window.addEventListener('pointermove', onMove, { passive: true })
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('pointermove', onMove)
+    }
+  }, [])
+  return (
   <BgWrap aria-hidden>
     <Grid />
-    <Blob $color="#f4a261" $duration={22} $pos="top: -10%; left: -8%;" />
-    <Blob $color="#e85d75" $duration={26} $pos="top: 30%; right: -12%;" />
-    <Blob $color="#8b5cf6" $duration={30} $pos="bottom: -15%; left: 20%;" />
+    <Spot ref={spot} />
     <Noise />
   </BgWrap>
-)
+  )
+}
 
 /* ---------- Scroll progress ---------- */
 
@@ -269,13 +294,11 @@ const buttonBase = css`
 
 export const PrimaryButton = styled(motion.a)`
   ${buttonBase};
-  color: #fff;
+  color: var(--on-accent);
   background: ${({ theme }) => theme.gradient};
   background-size: 200% auto;
-  box-shadow: 0 10px 30px -10px ${({ theme }) => theme.accent + 'aa'};
   &:hover {
-    background-position: right center;
-    box-shadow: 0 16px 40px -12px ${({ theme }) => theme.accent};
+    background: ${({ theme }) => theme.primary};
   }
 `
 
@@ -308,7 +331,7 @@ const LogoBox = styled.div`
   font-family: 'Space Grotesk', sans-serif;
   font-weight: 700;
   font-size: ${({ $size }) => $size * 0.36}px;
-  color: #fff;
+  color: var(--on-accent);
   ${({ $fallback, theme }) => $fallback && css`background: ${theme.gradient};`}
   img {
     width: 100%;

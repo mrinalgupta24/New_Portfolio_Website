@@ -1,13 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#f4a261"/>
-      <stop offset="0.5" stop-color="#e85d75"/>
-      <stop offset="1" stop-color="#8b5cf6"/>
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="16" fill="url(#g)"/>
-  <text x="29" y="44" text-anchor="middle" font-family="Space Grotesk, Inter, Helvetica, Arial, sans-serif" font-size="25" font-weight="700" fill="#fff" letter-spacing="-1">MG</text>
-  <path d="M52 6 C52.9 11.6 54.4 13.1 60 14 C54.4 14.9 52.9 16.4 52 22 C51.1 16.4 49.6 14.9 44 14 C49.6 13.1 51.1 11.6 52 6 Z" fill="#fff"/>
-  <circle cx="44.5" cy="23.5" r="2" fill="#fff" opacity="0.85"/>
+  <!-- MG monogram drawn as strokes, so it renders the same in every browser. Site amber on dark navy. -->
+  <rect width="64" height="64" rx="15" fill="#0b0f17"/>
+  <rect x="1" y="1" width="62" height="62" rx="14" fill="none" stroke="#F5C451" stroke-opacity="0.35" stroke-width="2"/>
+  <g fill="none" stroke="#F5C451" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M11 44 V20 L20 33 L29 20 V44"/>
+    <path d="M53.5 24.5 A11.5 11.5 0 1 0 54 37 V33 H46"/>
+  </g>
 </svg>

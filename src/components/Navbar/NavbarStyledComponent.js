@@ -59,7 +59,6 @@ export const LogoMark = styled.span`
   padding: 2px;
   border-radius: 50%;
   background: ${({ theme }) => theme.gradient};
-  box-shadow: 0 6px 18px -6px ${({ theme }) => theme.accent};
   img {
     display: block;
     width: 100%;
@@ -140,13 +139,13 @@ export const GitHubButton = styled.a`
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
-  color: #fff;
+  color: var(--on-accent);
   background: ${({ theme }) => theme.gradient};
   background-size: 200% auto;
   transition: background-position 0.4s ease, box-shadow 0.3s ease;
   &:hover {
     background-position: right center;
-    box-shadow: 0 10px 26px -10px ${({ theme }) => theme.accent};
+    background: ${({ theme }) => theme.primary};
   }
   @media (max-width: 1060px) {
     display: ${({ $mobile }) => ($mobile ? 'inline-flex' : 'none')};

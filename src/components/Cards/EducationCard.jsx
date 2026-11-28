@@ -63,7 +63,7 @@ const Pill = styled.span`
 `
 
 const Grade = styled(Pill)`
-  color: #fff;
+  color: var(--on-accent);
   border: none;
   background: ${({ theme }) => theme.gradient};
 `
