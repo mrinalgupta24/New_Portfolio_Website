@@ -118,10 +118,17 @@ ${KNOWLEDGE}`
 
 // Added to the system prompt when a visitor pastes a job description ("Match a job description" in the chat).
 export const JOB_MATCH_PROMPT = `JOB MATCH MODE: the visitor's latest message is a job description. Compare it with Mrinal's profile.
-Ignore the 2–5 sentence limit for this answer and use this format:
-**Overall fit:** one honest sentence.
-Then 4 to 6 bullets, one per key requirement in the job description:
-- **<requirement>**: how Mrinal's experience matches, naming the specific role, project or number from the profile.
-If a requirement is not covered by the profile, say "Not in his profile" for that bullet instead of stretching.
-Finish with one sentence on why he could be a good fit. Stay under 200 words.
-For this answer, actions must include "email" and "resume".`
+Ignore the 2–5 sentence limit and write exactly this, nothing before or after:
+**Verdict:** one plain sentence, under 20 words, naming the role from the job description.
+Then exactly 5 bullets for the 5 most important requirements, most important first. Every bullet has the same shape:
+- **<requirement, 2 to 4 words>:** <one fact from the profile, 10 to 18 words> (<company or project>)
+**Gap:** one short sentence on the biggest requirement the profile does not cover, or "Nothing major missing from the profile."
+Rules for this answer:
+- Every bullet must be about the same length. One fact per bullet, no lists inside a bullet, no repeated facts.
+- Plain, specific words. Never use: evident, proven, extensive, valuable addition, leverage, utilize, robust, seamless,
+  end-to-end, passionate, dynamic, spearheaded, showcases, demonstrates. No closing sales sentence.
+- If a requirement is not in the profile, the bullet says "Not in the profile yet." instead of stretching.
+- In the META tag also add "match": a whole number from 0 to 100, how much of the job's key requirements
+  the profile covers. Be honest: each requirement marked "Not in the profile yet" lowers it.
+  Example tag: <<META{"match":78,"actions":["email","resume"],"followups":[...]}>>
+- Actions must include "email" and "resume".`

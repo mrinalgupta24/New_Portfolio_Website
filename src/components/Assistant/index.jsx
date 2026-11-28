@@ -43,7 +43,7 @@ const PROJECTS = {
   'nft-marketplace': 'NFT Marketplace',
   monumatic: 'Monumatic',
 }
-const JOB_LIMIT = 6000
+const JOB_LIMIT = 5000
 
 const GREETING = {
   role: 'assistant',
@@ -434,6 +434,55 @@ const Actions = styled.div`
     }
   }
 `
+
+const MatchScore = styled.div`
+  --tone: ${({ $score }) => ($score >= 70 ? '#34d399' : $score >= 50 ? '#F5C451' : '#94A3B8')};
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: -4px 0 2px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid ${({ theme }) => theme.border};
+  .row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .label {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: ${({ theme }) => theme.text_secondary};
+  }
+  .value {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--tone);
+    font-variant-numeric: tabular-nums;
+  }
+  .value small {
+    margin-left: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  .track {
+    height: 6px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.08);
+  }
+  .fill {
+    height: 100%;
+    border-radius: inherit;
+    background: var(--tone);
+  }
+`
+
+const matchLabel = (n) => (n >= 70 ? 'Strong match' : n >= 50 ? 'Good match' : 'Partial match')
 
 const CopyBtn = styled.button`
   align-self: flex-start;
@@ -938,11 +987,40 @@ const AssistantWidget = () => {
                       )}
                       {m.streaming && <Caret aria-hidden />}
                     </Bubble>
+                    {!m.streaming && typeof m.meta?.match === 'number' && (
+                      <MatchScore
+                        $score={m.meta.match}
+                        role="img"
+                        aria-label={`Profile match ${m.meta.match} percent, ${matchLabel(m.meta.match)}`}
+                      >
+                        <div className="row">
+                          <span className="label">Profile match</span>
+                          <span className="value">
+                            {m.meta.match}%<small>{matchLabel(m.meta.match)}</small>
+                          </span>
+                        </div>
+                        <div className="track">
+                          <motion.div
+                            className="fill"
+                            initial={{ width: 0 }}
+                            animate={{ width: `${m.meta.match}%` }}
+                            transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+                          />
+                        </div>
+                      </MatchScore>
+                    )}
                     {m.role === 'assistant' && !m.streaming && !m.error && m !== GREETING && (
                       <CopyBtn
                         type="button"
                         $done={copied === i}
-                        onClick={() => copyMessage(m.content, i)}
+                        onClick={() =>
+                          copyMessage(
+                            typeof m.meta?.match === 'number'
+                              ? `${m.content}\n\nProfile match: ${m.meta.match}% (${matchLabel(m.meta.match)})`
+                              : m.content,
+                            i
+                          )
+                        }
                         aria-label={copied === i ? 'Copied' : 'Copy this answer'}
                       >
                         {copied === i ? <HiCheck /> : <HiClipboardDocument />}

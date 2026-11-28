@@ -4,12 +4,12 @@ import { SYSTEM_PROMPT, JOB_MATCH_PROMPT } from './knowledge.js'
 //
 // Replies stream back as newline-delimited JSON:
 //   {"type":"token","text":"..."}   a piece of the answer, as the model writes it
-//   {"type":"done","meta":{...}}     action buttons and follow-up questions for this answer
+//   {"type":"done","meta":{...}}     action buttons, follow-up questions and, for a job match, a 0-100 score
 //   {"type":"error","error":"..."}   nothing could be generated
 
 const MAX_MESSAGES = 12
 const MAX_CHARS = 600
-const MAX_JOB_CHARS = 6000 // a pasted job description
+const MAX_JOB_CHARS = 5000 // a pasted job description
 const WINDOW_MS = 60_000
 const MAX_PER_WINDOW = 12
 
@@ -84,6 +84,8 @@ export async function streamAnswer({ clean, mode, env, geo = {} }, send) {
   }
 
   const { text, meta } = out.finish()
+  // Only a job match carries a profile-match score.
+  if (mode !== 'job') delete meta.match
   send({ type: 'done', meta })
   return () =>
     logQuestion(env, {
@@ -142,6 +144,8 @@ function parseMeta(raw) {
       .filter((q) => typeof q === 'string' && q.trim() && q.length <= 90)
       .map((q) => q.trim())
       .slice(0, 3)
+    const match = Number(data.match)
+    if (data.match != null && Number.isFinite(match)) meta.match = Math.max(0, Math.min(100, Math.round(match)))
   } catch {
     /* a malformed tag just means no buttons for this answer */
   }
