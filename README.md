@@ -1,6 +1,6 @@
 # 💻 Portfolio Website
 
-Personal portfolio of Mrinal Gupta, Customer Success Engineer, built with **React**, **Vite** and **Framer Motion**. It showcases experience, skills, AI projects, certifications and testimonials, with a working contact form.
+Personal portfolio of Mrinal Gupta, Implementation Engineer, built with **React**, **Vite** and **Framer Motion**. It showcases experience, skills, AI projects, certifications and testimonials, with a working contact form.
 
 🌐 **Live:** [mrinalguptawebsite.vercel.app](https://mrinalguptawebsite.vercel.app/)
 

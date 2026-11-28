@@ -1,14 +1,19 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
+import Intro from "./components/Intro";
+import { projects } from "./data/constants";
+import { OPEN_PROJECT_EVENT } from "./utils/events";
+import { IntroContext } from "./components/Intro/context";
 import styled, { ThemeProvider, createGlobalStyle } from "styled-components";
 import { AnimatePresence, MotionConfig } from "framer-motion";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import { darkTheme } from './utils/Themes.js'
+import { siteTheme } from './utils/Themes.js'
 import './App.css';
 import Navbar from "./components/Navbar";
 import HeroSection from "./components/HeroSection";
 import Skills from "./components/Skills";
 import Experience from "./components/Experience";
+import Process from "./components/Process";
 import Projects from "./components/Projects";
 import Education from "./components/Education";
 import Contact from "./components/Contact";
@@ -27,7 +32,25 @@ const StatusPage = lazy(() => import("./pages/Status"));
 
 const isStatusPage = typeof window !== "undefined" && window.location.pathname.replace(/\/+$/, "") === "/status";
 
+// The intro is skipped for visitors who ask their system for reduced motion.
+const playIntro =
+  typeof window !== "undefined" && !isStatusPage && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 const GlobalStyle = createGlobalStyle`
+  /* The palette as CSS variables, for the places that are plain CSS, SVG or WebGL. */
+  :root {
+    --bg: ${({ theme }) => theme.bg};
+    --c1: ${({ theme }) => theme.primary};
+    --c1-rgb: ${({ theme }) => theme.primaryRgb};
+    --fill: ${({ theme }) => theme.fill};
+    --fill-rgb: ${({ theme }) => theme.fillRgb};
+    --c3: ${({ theme }) => theme.accent2};
+    --c3-rgb: ${({ theme }) => theme.deepRgb};
+    --on-accent: ${({ theme }) => theme.onAccent};
+  }
+  html {
+    background: ${({ theme }) => theme.bg};
+  }
   body {
     background: ${({ theme }) => theme.bg};
     color: ${({ theme }) => theme.text_primary};
@@ -44,7 +67,7 @@ const GlobalStyle = createGlobalStyle`
   .Toastify__toast-container {
     padding: 0 16px;
   }
-  /* Sit above the "Ask my AI" button */
+  /* Sit above the "Ask Mira" button */
   .Toastify__toast-container--bottom-right {
     bottom: 92px;
   }
@@ -75,7 +98,7 @@ const GlobalStyle = createGlobalStyle`
     background: ${({ theme }) => theme.gradient};
   }
   .Toastify__toast--error::before {
-    background: linear-gradient(180deg, #f87171, #e85d75);
+    background: #f87171;
   }
   .Toastify__toast-body {
     padding: 0;
@@ -99,7 +122,7 @@ const GlobalStyle = createGlobalStyle`
     background: ${({ theme }) => theme.gradient};
   }
   .Toastify__progress-bar--error {
-    background: linear-gradient(90deg, #f87171, #e85d75);
+    background: #f87171;
   }
   .Toastify__progress-bar--bg {
     opacity: 0.12;
@@ -120,6 +143,16 @@ const Body = styled.main`
 
 const Home = () => {
   const [openModal, setOpenModal] = useState({ state: false, project: null });
+
+  // Mira's "Open <project>" buttons open the same popup as clicking the project card.
+  useEffect(() => {
+    const onOpenProject = (e) => {
+      const project = projects.find((p) => p.title === e.detail?.title);
+      if (project) setOpenModal({ state: true, project });
+    };
+    window.addEventListener(OPEN_PROJECT_EVENT, onOpenProject);
+    return () => window.removeEventListener(OPEN_PROJECT_EVENT, onOpenProject);
+  }, []);
   return (
     <>
       <Navbar />
@@ -127,6 +160,7 @@ const Home = () => {
         <HeroSection />
         <GlobalReach />
         <Experience />
+        <Process />
         <Skills />
         <Projects setOpenModal={setOpenModal} />
         <Certifications />
@@ -148,8 +182,9 @@ const Home = () => {
 
 // The site is dark-only by design: it always opens in the dark theme.
 function App() {
+  const [introDone, setIntroDone] = useState(!playIntro);
   return (
-    <ThemeProvider theme={darkTheme}>
+    <ThemeProvider theme={siteTheme}>
       <MotionConfig reducedMotion="user">
         <GlobalStyle />
         <ScrollProgress />
@@ -159,11 +194,12 @@ function App() {
             <StatusPage />
           </Suspense>
         ) : (
-          <>
+          <IntroContext.Provider value={introDone}>
+            {playIntro && <Intro onReveal={() => setIntroDone(true)} />}
             <Home />
             <Assistant />
             <CommandPalette />
-          </>
+          </IntroContext.Provider>
         )}
         <Clarity />
         <CloudflareAnalytics />

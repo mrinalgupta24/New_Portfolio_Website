@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import styled from 'styled-components'
 import { motion } from 'framer-motion'
 import { useFormik } from 'formik'
@@ -8,6 +8,7 @@ import { HiEnvelope } from 'react-icons/hi2'
 import { HiPaperAirplane, HiArrowUpRight } from 'react-icons/hi2'
 import { signupValidation } from '../../signupValidation'
 import { Bio } from '../../data/constants'
+import { PREFILL_CONTACT_EVENT } from '../../utils/events'
 import { Section, Container, SectionHeader, SpotlightCard, Reveal, GradientText } from '../ui'
 
 // Web3Forms delivers submissions to Gmail. The key comes from VITE_WEB3FORMS_ACCESS_KEY
@@ -79,7 +80,7 @@ const LinkRow = styled(motion.a)`
     height: 40px;
     border-radius: 12px;
     font-size: 17px;
-    color: #fff;
+    color: var(--on-accent);
     background: ${({ theme }) => theme.gradient};
   }
   .text {
@@ -184,11 +185,10 @@ const Submit = styled(motion.button)`
   font-size: 16px;
   font-weight: 600;
   font-family: inherit;
-  color: #fff;
+  color: var(--on-accent);
   cursor: pointer;
   background: ${({ theme }) => theme.gradient};
   background-size: 200% auto;
-  box-shadow: 0 12px 30px -12px ${({ theme }) => theme.accent};
   transition: background-position 0.4s ease;
   &:hover:not(:disabled) {
     background-position: right center;
@@ -246,7 +246,7 @@ const Contact = () => {
   const [sending, setSending] = useState(false)
   const [botcheck, setBotcheck] = useState(false)
 
-  const { values, errors, touched, handleBlur, handleChange, handleSubmit, resetForm } = useFormik({
+  const { values, errors, touched, handleBlur, handleChange, handleSubmit, resetForm, setFieldValue } = useFormik({
     initialValues: { from_name: '', from_email: '', subject: '', message: '' },
     validationSchema: signupValidation,
     onSubmit: async (form) => {
@@ -290,6 +290,16 @@ const Contact = () => {
 
   const err = (name) => touched[name] && errors[name]
 
+  // Mira's "Send this question to Mrinal" button fills in the subject and message.
+  useEffect(() => {
+    const onPrefill = (e) => {
+      if (e.detail?.subject) setFieldValue('subject', e.detail.subject)
+      if (e.detail?.message) setFieldValue('message', e.detail.message)
+    }
+    window.addEventListener(PREFILL_CONTACT_EVENT, onPrefill)
+    return () => window.removeEventListener(PREFILL_CONTACT_EVENT, onPrefill)
+  }, [setFieldValue])
+
   return (
     <Section id="contact">
       <Container>
@@ -309,7 +319,7 @@ const Contact = () => {
                   <GradientText>Let's talk.</GradientText>
                 </h3>
                 <p>
-                  I'm open to customer success, solutions and AI-automation roles, and to collaborating on
+                  I'm open to new roles in AI, data and customer-facing engineering, and to collaborating on
                   AI-agent projects.
                   <br />
                   Send a message here or find me on any of these.

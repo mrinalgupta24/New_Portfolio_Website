@@ -366,7 +366,7 @@ const Foot = styled.footer`
   }
 `
 
-const Sparkline = ({ points, color = '#f4a261' }) => {
+const Sparkline = ({ points, color = 'var(--c1)' }) => {
   if (!points?.length) return null
   const max = Math.max(...points)
   const min = Math.min(...points)
@@ -376,7 +376,7 @@ const Sparkline = ({ points, color = '#f4a261' }) => {
     .join(' ')
   return (
     <svg className="spark" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden>
-      <polyline points={d} fill="none" stroke={color} strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
+      <polyline points={d} fill="none" style={{ stroke: color }} strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
     </svg>
   )
 }

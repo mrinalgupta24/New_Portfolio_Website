@@ -1,7 +1,7 @@
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import svgr from 'vite-plugin-svgr'
-import { answer } from './api/_lib/assistant.js'
+import { prepare, streamAnswer } from './api/_lib/assistant.js'
 import { health } from './api/_lib/health.js'
 import { buildStatus } from './api/_lib/status.js'
 
@@ -40,17 +40,26 @@ const localApi = (env) => ({
       } catch {
         payload = {}
       }
-      const { status, body, background } = await answer({
+      const prepared = prepare({
         messages: payload.messages,
+        mode: payload.mode,
         ip: req.socket.remoteAddress,
         origin: req.headers.origin || null,
         host: req.headers.host || null,
         env,
       })
-      res.statusCode = status
-      res.setHeader('Content-Type', 'application/json')
-      res.end(JSON.stringify(body))
-      background?.()
+      if (prepared.error) {
+        res.statusCode = prepared.error.status
+        res.setHeader('Content-Type', 'application/json')
+        return res.end(JSON.stringify(prepared.error.body))
+      }
+      // Same newline-delimited JSON stream as the Vercel function.
+      res.statusCode = 200
+      res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8')
+      res.setHeader('Cache-Control', 'no-store')
+      const log = await streamAnswer({ ...prepared, env }, (event) => res.write(`${JSON.stringify(event)}\n`))
+      res.end()
+      log?.()
     })
   },
 })

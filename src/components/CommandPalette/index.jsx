@@ -18,11 +18,12 @@ const go = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smoo
 const visit = (url) => window.open(url, '_blank', 'noopener,noreferrer')
 
 const ALL_ACTIONS = [
-  { group: 'Ask', label: "Ask Mrinal's AI", hint: 'Chat about his experience', icon: <HiSparkles />, run: () => openAssistant(), keywords: 'chat ai assistant question' },
+  { group: 'Ask', label: 'Ask Mira', hint: "Mrinal's AI: chat about his experience", icon: <HiSparkles />, run: () => openAssistant(), keywords: 'chat ai assistant question mira' },
   { group: 'Ask', label: 'What did he build with AI?', icon: <HiChatBubbleLeftRight />, run: () => openAssistant('What AI agents has Mrinal built?'), keywords: 'ai agents projects' },
   { group: 'Navigate', label: 'About', icon: <HiUser />, run: () => go('about'), keywords: 'home top intro' },
   { group: 'Navigate', label: 'Global reach', icon: <HiGlobeAlt />, run: () => go('reach'), keywords: 'globe clients countries' },
   { group: 'Navigate', label: 'Experience', icon: <HiBriefcase />, run: () => go('experience'), keywords: 'work jobs keychain dronahq career' },
+  { group: 'Navigate', label: 'How I work', icon: <HiArrowRight />, run: () => go('process'), keywords: 'process steps implementation onboarding' },
   { group: 'Navigate', label: 'Skills', icon: <HiWrenchScrewdriver />, run: () => go('skills'), keywords: 'tools stack tech' },
   { group: 'Navigate', label: 'Projects', icon: <HiCube />, run: () => go('projects'), keywords: 'portfolio work galaxy' },
   { group: 'Navigate', label: 'Certifications', icon: <HiCheckBadge />, run: () => go('certifications'), keywords: 'badges credentials google azure oracle' },
@@ -146,7 +147,7 @@ const Item = styled.button`
     flex-shrink: 0;
     border-radius: 10px;
     font-size: 16px;
-    color: ${({ $active, theme }) => ($active ? '#fff' : theme.text_secondary)};
+    color: ${({ $active, theme }) => ($active ? 'var(--on-accent)' : theme.text_secondary)};
     background: ${({ $active, theme }) => ($active ? theme.gradient : 'rgba(255,255,255,0.05)')};
   }
   .text {
@@ -184,7 +185,7 @@ const Empty = styled.div`
     cursor: pointer;
     font-family: inherit;
     font-weight: 600;
-    color: #fff;
+    color: var(--on-accent);
     background: ${({ theme }) => theme.gradient};
   }
 `
@@ -316,7 +317,7 @@ const CommandPalette = () => {
                     <>
                       <br />
                       <button type="button" onClick={() => run({ run: () => openAssistant(query) })}>
-                        Ask Mrinal's AI instead
+                        Ask Mira instead
                       </button>
                     </>
                   )}

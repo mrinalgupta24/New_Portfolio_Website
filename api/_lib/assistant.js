@@ -1,9 +1,15 @@
-import { SYSTEM_PROMPT } from './knowledge.js'
+import { SYSTEM_PROMPT, JOB_MATCH_PROMPT } from './knowledge.js'
 
 // Shared by the Vercel function (api/chat.js) and the local Vite dev middleware (vite.config.js).
+//
+// Replies stream back as newline-delimited JSON:
+//   {"type":"token","text":"..."}   a piece of the answer, as the model writes it
+//   {"type":"done","meta":{...}}     action buttons and follow-up questions for this answer
+//   {"type":"error","error":"..."}   nothing could be generated
 
 const MAX_MESSAGES = 12
 const MAX_CHARS = 600
+const MAX_JOB_CHARS = 6000 // a pasted job description
 const WINDOW_MS = 60_000
 const MAX_PER_WINDOW = 12
 
@@ -19,47 +25,244 @@ const rateLimited = (ip) => {
   return recent.length > MAX_PER_WINDOW
 }
 
-const json = (status, body) => ({ status, body })
+const fail = (status, error) => ({ error: { status, body: { error } } })
 
 /**
- * @param {{ messages: unknown, ip: string, origin: string | null, host: string | null, env: Record<string,string|undefined>, geo?: { country?: string, city?: string } }} input
+ * Validates a request before any streaming starts, so problems can still return a normal HTTP error.
+ * @returns {{ error: { status: number, body: object } } | { clean: {role: string, content: string}[], mode: 'chat' | 'job' }}
  */
-export async function answer({ messages, ip, origin, host, env, geo = {} }) {
+export function prepare({ messages, mode, ip, origin, host, env }) {
   // Only accept calls from this site, not from other websites embedding the endpoint.
-  if (origin && host && new URL(origin).host !== host) return json(403, { error: 'Forbidden' })
+  if (origin && host && new URL(origin).host !== host) return fail(403, 'Forbidden')
+  if (!env.GEMINI_API_KEY && !env.GROQ_API_KEY) return fail(503, 'The assistant is not configured yet.')
+  if (rateLimited(ip || 'unknown')) return fail(429, 'Too many questions at once. Please wait a minute.')
+  if (!Array.isArray(messages) || messages.length === 0) return fail(400, 'No message.')
 
-  if (!env.GEMINI_API_KEY && !env.GROQ_API_KEY) return json(503, { error: 'The assistant is not configured yet.' })
-  if (rateLimited(ip || 'unknown')) return json(429, { error: 'Too many questions at once. Please wait a minute.' })
-
-  if (!Array.isArray(messages) || messages.length === 0) return json(400, { error: 'No message.' })
-  const clean = messages
+  const jobMode = mode === 'job'
+  const recent = messages
     .slice(-MAX_MESSAGES)
     .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
-    .map((m) => ({ role: m.role, content: m.content.trim().slice(0, MAX_CHARS) }))
+  const clean = recent
+    .map((m, i) => {
+      // The newest message may be a full job description; earlier turns stay short.
+      const limit = jobMode && i === recent.length - 1 ? MAX_JOB_CHARS : MAX_CHARS
+      return { role: m.role, content: m.content.trim().slice(0, limit) }
+    })
     .filter((m) => m.content)
-  if (clean.length === 0 || clean[clean.length - 1].role !== 'user') return json(400, { error: 'No message.' })
-
-  let provider = 'gemini'
-  let reply = await askGemini(clean, env)
-  if (!reply) {
-    provider = 'groq'
-    reply = await askGroq(clean, env)
-  }
-  // Logging runs after the reply is sent (the caller schedules `background`), so it never slows the chat.
-  const background = () => logQuestion(env, {
-    question: clean[clean.length - 1].content,
-    turn: clean.filter((m) => m.role === 'user').length,
-    provider: reply ? provider : 'failed',
-    answer: reply ? reply.slice(0, 2000) : '',
-    country: geo.country || '',
-    city: geo.city || '',
-  })
-  if (reply) return { ...json(200, { reply }), background }
-  return { ...json(502, { error: 'The assistant is busy right now. Please try again in a moment.' }), background }
+  if (clean.length === 0 || clean[clean.length - 1].role !== 'user') return fail(400, 'No message.')
+  return { clean, mode: jobMode ? 'job' : 'chat' }
 }
 
+/**
+ * Streams one answer through `send`. Returns a function that logs the question; callers run it after
+ * the response has finished so logging never slows the chat.
+ */
+export async function streamAnswer({ clean, mode, env, geo = {} }, send) {
+  const system = mode === 'job' ? `${SYSTEM_PROMPT}\n\n${JOB_MATCH_PROMPT}` : SYSTEM_PROMPT
+  const maxTokens = mode === 'job' ? 1400 : 700
+  const out = createSplitter(send)
+
+  let provider = 'gemini'
+  let ok = await streamGemini(clean, system, maxTokens, env, out.push)
+  if (!ok) {
+    provider = 'groq'
+    ok = await streamGroq(clean, system, maxTokens, env, out.push)
+  }
+
+  const question = clean[clean.length - 1].content
+  const entry = {
+    question: mode === 'job' ? `[Job description] ${question.slice(0, 500)}` : question,
+    turn: clean.filter((m) => m.role === 'user').length,
+    mode,
+    country: geo.country || '',
+    city: geo.city || '',
+  }
+
+  if (!ok) {
+    send({ type: 'error', error: 'The assistant is busy right now. Please try again in a moment.' })
+    return () => logQuestion(env, { ...entry, provider: 'failed', answer: '', unanswered: true })
+  }
+
+  const { text, meta } = out.finish()
+  send({ type: 'done', meta })
+  return () =>
+    logQuestion(env, {
+      ...entry,
+      provider,
+      answer: text.slice(0, 2000),
+      // Mira flags questions the profile can't answer; these are the ones worth adding next month.
+      unanswered: meta.actions.includes('handoff'),
+    })
+}
+
+/* ---------- the hidden tag at the end of every answer ---------- */
+
+// The model ends each answer with <<META{"actions":[...],"followups":[...]}>> (see knowledge.js).
+// The tag is held back from the stream so visitors never see it.
+const MARK = '<<META'
+const ACTION = new RegExp(
+  '^(email|resume|linkedin|handoff|' +
+    'section:(experience|process|skills|projects|certifications|education|contact)|' +
+    'project:(galaxy-ai|alert-agent|ticket-triage|uptime-fury|nft-marketplace|monumatic))$'
+)
+
+function createSplitter(send) {
+  let full = ''
+  let sent = 0
+  let markAt = -1
+  const emitUpTo = (end) => {
+    if (end > sent) {
+      send({ type: 'token', text: full.slice(sent, end) })
+      sent = end
+    }
+  }
+  return {
+    push: (chunk) => {
+      full += chunk
+      if (markAt === -1) markAt = full.indexOf(MARK)
+      // Hold back the last few characters in case they are the start of the tag.
+      emitUpTo(markAt !== -1 ? markAt : Math.max(sent, full.length - MARK.length))
+    },
+    finish: () => {
+      const end = markAt !== -1 ? markAt : full.length
+      emitUpTo(end)
+      return { text: full.slice(0, end).trim(), meta: parseMeta(markAt !== -1 ? full.slice(markAt) : '') }
+    },
+  }
+}
+
+function parseMeta(raw) {
+  const meta = { actions: [], followups: [] }
+  const json = raw.match(/\{[\s\S]*\}/)
+  if (!json) return meta
+  try {
+    const data = JSON.parse(json[0])
+    meta.actions = [...new Set((data.actions || []).filter((a) => typeof a === 'string' && ACTION.test(a)))].slice(0, 4)
+    meta.followups = (data.followups || [])
+      .filter((q) => typeof q === 'string' && q.trim() && q.length <= 90)
+      .map((q) => q.trim())
+      .slice(0, 3)
+  } catch {
+    /* a malformed tag just means no buttons for this answer */
+  }
+  return meta
+}
+
+/* ---------- providers ---------- */
+
+// Reads a server-sent-events body and yields each `data:` payload.
+async function* sseData(body) {
+  const reader = body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  for (;;) {
+    const { value, done } = await reader.read()
+    if (done) break
+    buffer += decoder.decode(value, { stream: true })
+    let nl
+    while ((nl = buffer.indexOf('\n')) >= 0) {
+      const line = buffer.slice(0, nl).trim()
+      buffer = buffer.slice(nl + 1)
+      if (line.startsWith('data:')) yield line.slice(5).trim()
+    }
+  }
+  const last = buffer.trim()
+  if (last.startsWith('data:')) yield last.slice(5).trim()
+}
+
+// Gemini first, with a tight budget for the first words: when Google is overloaded it can hang, and Groq
+// (the backup) answers in about a second, so it's faster to hand over than to wait.
+const FIRST_TOKEN_MS = { gemini: 5000, groq: 12000 }
+const WHOLE_ANSWER_MS = 30000
+
+async function streamFrom(provider, request, extractText, onText) {
+  const ctrl = new AbortController()
+  let timer = setTimeout(() => ctrl.abort(), FIRST_TOKEN_MS[provider])
+  let started = false
+  try {
+    const res = await request(ctrl.signal)
+    if (!res.ok || !res.body) {
+      console.error(`${provider} error`, res.status, (await res.text().catch(() => '')).slice(0, 200))
+      return false
+    }
+    for await (const data of sseData(res.body)) {
+      if (data === '[DONE]') break
+      let parsed
+      try {
+        parsed = JSON.parse(data)
+      } catch {
+        continue
+      }
+      const text = extractText(parsed)
+      if (!text) continue
+      if (!started) {
+        started = true
+        clearTimeout(timer)
+        timer = setTimeout(() => ctrl.abort(), WHOLE_ANSWER_MS)
+      }
+      onText(text)
+    }
+    return started
+  } catch (err) {
+    console.error(`${provider} failed`, err.message)
+    // If words already reached the visitor, keep them rather than switching providers mid-answer.
+    return started
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+function streamGemini(messages, system, maxTokens, env, onText) {
+  if (!env.GEMINI_API_KEY) return false
+  const model = env.GEMINI_MODEL || 'gemini-flash-latest'
+  const body = JSON.stringify({
+    systemInstruction: { parts: [{ text: system }] },
+    contents: messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
+    // Low thinking keeps answers fast; this assistant only does factual lookups.
+    generationConfig: { temperature: 0.4, maxOutputTokens: maxTokens, thinkingConfig: { thinkingLevel: 'low' } },
+  })
+  return streamFrom(
+    'gemini',
+    (signal) =>
+      fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
+        body,
+        signal,
+      }),
+    (data) => (data.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join(''),
+    onText
+  )
+}
+
+// Groq (OpenAI-compatible) as the backup when Gemini is down or rate-limited.
+function streamGroq(messages, system, maxTokens, env, onText) {
+  if (!env.GROQ_API_KEY) return false
+  return streamFrom(
+    'groq',
+    (signal) =>
+      fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.GROQ_API_KEY}` },
+        body: JSON.stringify({
+          model: env.GROQ_MODEL || 'openai/gpt-oss-120b',
+          temperature: 0.4,
+          max_tokens: maxTokens + 300,
+          reasoning_effort: 'low',
+          stream: true,
+          messages: [{ role: 'system', content: system }, ...messages],
+        }),
+        signal,
+      }),
+    (data) => data.choices?.[0]?.delta?.content || '',
+    onText
+  )
+}
+
+/* ---------- question log ---------- */
+
 // Sends each question to a Google Sheet (Apps Script web app) so Mrinal can see what visitors ask.
-// Never blocks or breaks the chat: it gives up after 2.5 s and ignores errors.
+// Never blocks or breaks the chat: it gives up after a few seconds and ignores errors.
 async function logQuestion(env, entry) {
   if (!env.CHAT_LOG_WEBHOOK_URL) return
   try {
@@ -76,68 +279,5 @@ async function logQuestion(env, entry) {
     if (next) await fetch(next, { signal: AbortSignal.timeout(2500) }).catch(() => {})
   } catch {
     /* logging is best-effort */
-  }
-}
-
-// Gemini first, with a tight time budget: when Google is overloaded it can hang, and Groq (the backup)
-// answers in about a second, so it's faster to hand over than to wait or retry another Gemini model.
-const GEMINI_TIMEOUT_MS = 5000
-
-async function askGemini(messages, env) {
-  if (!env.GEMINI_API_KEY) return null
-  const models = [env.GEMINI_MODEL || 'gemini-flash-latest']
-  const body = JSON.stringify({
-    systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-    contents: messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
-    // Low thinking keeps answers fast; this assistant only does factual lookups.
-    generationConfig: { temperature: 0.4, maxOutputTokens: 600, thinkingConfig: { thinkingLevel: 'low' } },
-  })
-  for (const model of models) {
-    try {
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
-        body,
-        signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
-      })
-      if (!res.ok) {
-        console.error(`Gemini ${model} error`, res.status, (await res.text().catch(() => '')).slice(0, 200))
-        continue
-      }
-      const data = await res.json()
-      const text = (data.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('').trim()
-      if (text) return text
-    } catch (err) {
-      console.error(`Gemini ${model} failed`, err.message)
-    }
-  }
-  return null
-}
-
-// Groq (OpenAI-compatible) as the backup when Gemini is down or rate-limited.
-async function askGroq(messages, env) {
-  if (!env.GROQ_API_KEY) return null
-  try {
-    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.GROQ_API_KEY}` },
-      body: JSON.stringify({
-        model: env.GROQ_MODEL || 'openai/gpt-oss-120b',
-        temperature: 0.4,
-        max_tokens: 700,
-        reasoning_effort: 'low',
-        messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...messages],
-      }),
-      signal: AbortSignal.timeout(12000),
-    })
-    if (!res.ok) {
-      console.error('Groq error', res.status, (await res.text().catch(() => '')).slice(0, 200))
-      return null
-    }
-    const data = await res.json()
-    return data.choices?.[0]?.message?.content?.trim() || null
-  } catch (err) {
-    console.error('Groq failed', err.message)
-    return null
   }
 }

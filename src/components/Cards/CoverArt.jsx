@@ -19,11 +19,7 @@ const Frame = styled.div`
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background:
-    radial-gradient(60% 70% at 15% 15%, rgba(244, 162, 97, 0.35), transparent 70%),
-    radial-gradient(60% 70% at 85% 90%, rgba(139, 92, 246, 0.42), transparent 70%),
-    radial-gradient(45% 50% at 80% 10%, rgba(232, 93, 117, 0.3), transparent 70%),
-    #0c0c16;
+  background: #0d1220;
   &::before {
     content: '';
     position: absolute;
@@ -143,8 +139,9 @@ const Core = styled.div`
   display: grid;
   place-items: center;
   font-size: 26px;
-  background: linear-gradient(135deg, #f4a261, #e85d75 55%, #8b5cf6);
-  box-shadow: 0 0 40px rgba(232, 93, 117, 0.6);
+  background: var(--fill);
+  color: var(--on-accent);
+  
   &::before {
     content: '';
     position: absolute;
@@ -275,8 +272,8 @@ const Agent = styled.div`
     display: grid;
     place-items: center;
     font-size: 30px;
-    background: linear-gradient(135deg, #f4a261, #e85d75 55%, #8b5cf6);
-    box-shadow: 0 0 40px rgba(139, 92, 246, 0.55);
+    background: var(--fill);
+  color: var(--on-accent);
     animation: ${float} 3.5s ease-in-out infinite;
   }
   span {
@@ -310,7 +307,7 @@ const TicketArt = () => (
     {[
       { y: 22, d: 0, title: '#4821 · SSO login loop', pill: <Pill $bg="rgba(96,165,250,0.18)" $c="#93c5fd"><HiCheckCircle /> Triaged</Pill>, w: [92, 64] },
       { y: 86, d: 0.7, title: '#4822 · Webhook 500s', pill: <Pill $bg="rgba(52,211,153,0.16)" $c="#34d399"><HiChatBubbleLeftRight /> Reply drafted</Pill>, w: [84, 72] },
-      { y: 150, d: 1.4, title: '#4823 · DB timeout', pill: <Pill $bg="rgba(244,162,97,0.18)" $c="#f4a261"><HiArrowUpRight /> Escalated</Pill>, w: [78, 58] },
+      { y: 150, d: 1.4, title: '#4823 · DB timeout', pill: <Pill $bg="rgba(var(--c1-rgb),0.18)" $c="var(--c1)"><HiArrowUpRight /> Escalated</Pill>, w: [78, 58] },
     ].map((t, i) => (
       <Ticket key={t.title} $x={14 + i * 6} $y={t.y} $d={t.d}>
         <div className="top">
@@ -391,7 +388,7 @@ const Summary = styled(Panel)`
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: #f4a261;
+    color: var(--c1);
     svg {
       font-size: 12px;
     }
@@ -426,7 +423,7 @@ const AlertArt = () => (
         <defs>
           <linearGradient id="cover-spark" x1="0" x2="1">
             <stop offset="0" stopColor="#34d399" />
-            <stop offset="0.55" stopColor="#f4a261" />
+            <stop offset="0.55" stopColor="#fbbf24" />
             <stop offset="0.7" stopColor="#f87171" />
             <stop offset="1" stopColor="#34d399" />
           </linearGradient>
@@ -452,7 +449,7 @@ const AlertArt = () => (
       <Line $w={80} />
       <Line $w={88} />
       <Line $w={60} />
-      <Pill $bg="rgba(139,92,246,0.25)" $c="#c4b5fd" style={{ alignSelf: 'flex-start' }}>
+      <Pill $bg="rgba(var(--c3-rgb),0.25)" $c="#c4b5fd" style={{ alignSelf: 'flex-start' }}>
         Root cause found
       </Pill>
     </Summary>

@@ -43,8 +43,13 @@ const Nav = styled.nav`
   justify-content: center;
   gap: 8px 26px;
   a {
+    display: inline-block;
     font-size: 15px;
     text-decoration: none;
+    /* taller tap area on touch screens without changing the look */
+    @media (hover: none) {
+      padding: 10px 2px;
+    }
     color: ${({ theme }) => theme.text_secondary};
     transition: color 0.2s ease;
     &:hover {
@@ -106,6 +111,9 @@ const Credits = styled.div`
 
 const StatusLink = styled.a`
   display: inline-flex;
+  @media (hover: none) {
+    padding: 10px 0;
+  }
   align-items: center;
   gap: 8px;
   font-size: 12.5px;

@@ -1,14 +1,15 @@
 import React from 'react'
 import { useMotionValue, useSpring, useTransform } from 'framer-motion'
-import Typewriter from 'typewriter-effect'
 import { FaGithub, FaLinkedinIn, FaXTwitter } from 'react-icons/fa6'
-import { HiArrowDown, HiArrowUpRight } from 'react-icons/hi2'
+import { HiArrowDown, HiArrowUpRight, HiCpuChip, HiCheckBadge } from 'react-icons/hi2'
+import Typewriter from 'typewriter-effect'
+import { useIntroDone } from '../Intro/context'
 import HeroImg from '../../images/mrinalgupta.webp'
 import HeroImgSmall from '../../images/mrinalgupta-440.webp'
-import { Bio, impact, certifications } from '../../data/constants'
-import { GradientText, PrimaryButton, GhostButton, CountUp, stagger, fadeUp } from '../ui'
+import { Bio, impact } from '../../data/constants'
+import { GradientText, PrimaryButton, GhostButton, CountUp, RichText, stagger, fadeUp } from '../ui'
 import {
-  HeroContainer, HeroInner, HeroLeft, HeroRight, Title, RoleTitle, TextLoop, SubTitle,
+  HeroContainer, HeroInner, HeroLeft, HeroRight, Title, RoleTitle, TextLoop, Pitch,
   Ctas, Socials, SocialIcon, AvatarWrap, Ring, Avatar, FloatCard, ImpactGrid, ImpactCard, ScrollHint,
 } from './HeroStyle'
 
@@ -19,6 +20,8 @@ const socials = [
 ]
 
 const HeroSection = () => {
+  // Hold the entrance until the intro screen starts to open.
+  const ready = useIntroDone()
   const mx = useMotionValue(0)
   const my = useMotionValue(0)
   const rotateX = useSpring(useTransform(my, [-0.5, 0.5], [8, -8]), { stiffness: 150, damping: 18 })
@@ -39,7 +42,7 @@ const HeroSection = () => {
   return (
     <HeroContainer id="about">
       <HeroInner>
-        <HeroLeft variants={stagger(0.1, 0.2)} initial="hidden" animate="show">
+        <HeroLeft variants={stagger(0.1, 0.2)} initial="hidden" animate={ready ? 'show' : 'hidden'}>
           <Title variants={fadeUp}>
             Hi, I'm {firstName} <GradientText>{rest.join(' ')}</GradientText>
           </Title>
@@ -53,7 +56,9 @@ const HeroSection = () => {
             </span>
           </TextLoop>
 
-          <SubTitle variants={fadeUp}>{Bio.description}</SubTitle>
+          <Pitch variants={fadeUp}>
+            <RichText text={Bio.pitch} />
+          </Pitch>
 
           <Ctas variants={fadeUp}>
             <PrimaryButton
@@ -89,7 +94,7 @@ const HeroSection = () => {
 
         <HeroRight
           initial={{ opacity: 0, scale: 0.85 }}
-          animate={{ opacity: 1, scale: 1 }}
+          animate={ready ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.85 }}
           transition={{ duration: 0.9, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
         >
           <AvatarWrap
@@ -113,14 +118,14 @@ const HeroSection = () => {
               animate={{ y: [0, -10, 0] }}
               transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
             >
-              <span>🤖</span> AI Agents Builder
+              <span><HiCpuChip /></span> AI Agents Builder
             </FloatCard>
             <FloatCard
               className="br"
               animate={{ y: [0, 10, 0] }}
               transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
             >
-              <span>🏅</span> {certifications.length}× Cloud & AI Certified
+              <span><HiCheckBadge /></span> 7+ Cloud & AI Certified
             </FloatCard>
           </AvatarWrap>
 
@@ -129,7 +134,7 @@ const HeroSection = () => {
               <ImpactCard
                 key={item.label}
                 initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
+                animate={ready ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 }}
                 transition={{ delay: 0.8 + i * 0.1, duration: 0.6 }}
                 whileHover={{ y: -4 }}
               >

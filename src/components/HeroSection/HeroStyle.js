@@ -65,8 +65,29 @@ export const RoleTitle = styled(motion.h2)`
   font-weight: 600;
   letter-spacing: -0.01em;
   color: ${({ theme }) => theme.text_primary};
+  a {
+    color: ${({ theme }) => theme.primary};
+    text-decoration: none;
+    border-bottom: 1px solid ${({ theme }) => theme.primary + '55'};
+    transition: border-color 0.2s ease;
+    &:hover {
+      border-color: ${({ theme }) => theme.primary};
+    }
+  }
   @media (max-width: 960px) {
     text-align: center;
+  }
+`
+
+export const Pitch = styled(motion.p)`
+  margin-top: 22px;
+  max-width: 560px;
+  font-size: 17px;
+  line-height: 1.75;
+  color: ${({ theme }) => theme.text_secondary};
+  strong {
+    font-weight: 600;
+    color: ${({ theme }) => theme.text_primary};
   }
 `
 
@@ -89,9 +110,9 @@ export const TextLoop = styled(motion.div)`
 `
 
 export const SubTitle = styled(motion.p)`
-  margin-top: 22px;
+  margin-top: 14px;
   max-width: 560px;
-  font-size: 17px;
+  font-size: 16px;
   line-height: 1.75;
   color: ${({ theme }) => theme.text_secondary};
 `
@@ -138,20 +159,16 @@ export const AvatarWrap = styled(motion.div)`
 
 export const Ring = styled.div`
   position: absolute;
-  inset: -10px;
+  inset: -8px;
   border-radius: 50%;
-  background: conic-gradient(from 0deg, #f4a261, #e85d75, #8b5cf6, #f4a261);
-  animation: ${spin} 8s linear infinite;
-  filter: blur(0.5px);
+  border: 2px solid ${({ theme }) => theme.primary};
   &::after {
+    /* a second, fainter ring for depth; solid colour, no glow */
     content: '';
     position: absolute;
-    inset: -20px;
+    inset: -12px;
     border-radius: 50%;
-    background: inherit;
-    filter: blur(40px);
-    opacity: 0.45;
-    z-index: -1;
+    border: 1px solid ${({ theme }) => theme.border};
   }
 `
 
@@ -184,7 +201,10 @@ export const FloatCard = styled(motion.div)`
   box-shadow: ${({ theme }) => theme.shadow};
   z-index: 3;
   span {
-    font-size: 18px;
+    display: grid;
+    place-items: center;
+    font-size: 19px;
+    color: ${({ theme }) => theme.primary};
   }
   &.tl {
     top: 4%;
@@ -239,13 +259,11 @@ export const ImpactCard = styled(motion.div)`
   }
   strong {
     font-family: 'Space Grotesk', sans-serif;
-    font-size: 30px;
+    font-size: 32px;
     font-weight: 700;
     line-height: 1.1;
-    background: ${({ theme }) => theme.gradient};
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
+    font-variant-numeric: tabular-nums;
+    color: ${({ theme }) => theme.primary};
   }
   > span {
     font-size: 13px;

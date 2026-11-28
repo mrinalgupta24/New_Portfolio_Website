@@ -80,7 +80,7 @@ const Fallback = styled.div`
   font-family: 'Space Grotesk', sans-serif;
   font-size: 34px;
   font-weight: 700;
-  color: #fff;
+  color: var(--on-accent);
   background: ${({ theme }) => theme.gradient};
 `
 
@@ -138,10 +138,106 @@ const Date = styled.span`
   color: ${({ theme }) => theme.text_secondary};
 `
 
+const Outcome = styled.p`
+  margin-top: -6px;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 19px;
+  font-weight: 600;
+  color: ${({ theme }) => theme.primary};
+`
+
 const Desc = styled.p`
   font-size: 16px;
   line-height: 1.8;
   color: ${({ theme }) => theme.text_secondary};
+`
+
+/* ---------- case study (projects that have `caseStudy` in constants.js) ---------- */
+
+const Metrics = styled.dl`
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  @media (max-width: 640px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  div {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 4px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: ${({ theme }) => theme.card};
+    border: 1px solid ${({ theme }) => theme.border};
+  }
+  dd {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+    color: ${({ theme }) => theme.primary};
+  }
+  dt {
+    font-size: 13px;
+    line-height: 1.35;
+    color: ${({ theme }) => theme.text_secondary};
+  }
+`
+
+const Block = styled.section`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  h3 {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: ${({ theme }) => theme.text_secondary};
+  }
+  p {
+    font-size: 16px;
+    line-height: 1.7;
+    color: ${({ theme }) => theme.text_primary};
+  }
+`
+
+// How the data moves, drawn as a row of steps. Generic labels only: it is an internal tool.
+const Flow = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  .label {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: ${({ theme }) => theme.text_primary};
+  }
+  ol {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    list-style: none;
+  }
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13.5px;
+    color: ${({ theme }) => theme.text_secondary};
+  }
+  li span {
+    padding: 7px 12px;
+    border-radius: 10px;
+    color: ${({ theme }) => theme.text_primary};
+    background: ${({ theme }) => theme.card};
+    border: 1px solid ${({ theme }) => theme.border};
+  }
+  li:not(:last-child)::after {
+    content: '→';
+    color: ${({ theme }) => theme.primary};
+  }
 `
 
 const Highlights = styled.ul`
@@ -313,9 +409,51 @@ const ProjectDetails = ({ openModal, setOpenModal }) => {
                 <Chip key={tag}>{tag}</Chip>
               ))}
             </Tags>
-            <Desc>{project.description}</Desc>
+            {project.outcome && <Outcome>{project.outcome}</Outcome>}
 
-            {project.highlights?.length > 0 && (
+            {project.caseStudy ? (
+              <>
+                <Metrics>
+                  {project.caseStudy.metrics.map((m) => (
+                    <div key={m.label}>
+                      <dt>{m.label}</dt>
+                      <dd>{m.value}</dd>
+                    </div>
+                  ))}
+                </Metrics>
+                <Block>
+                  <h3>The problem</h3>
+                  <p>{project.caseStudy.problem}</p>
+                </Block>
+                <Block>
+                  <h3>What I built</h3>
+                  <p>{project.caseStudy.built}</p>
+                </Block>
+                <Block>
+                  <h3>How it works</h3>
+                  {project.caseStudy.flows.map((f) => (
+                    <Flow key={f.label}>
+                      <span className="label">{f.label}</span>
+                      <ol>
+                        {f.steps.map((step) => (
+                          <li key={step}>
+                            <span>{step}</span>
+                          </li>
+                        ))}
+                      </ol>
+                    </Flow>
+                  ))}
+                </Block>
+                <Block>
+                  <h3>Result</h3>
+                  <p>{project.caseStudy.result}</p>
+                </Block>
+              </>
+            ) : (
+              <Desc>{project.description}</Desc>
+            )}
+
+            {!project.caseStudy && project.highlights?.length > 0 && (
               <Highlights>
                 {project.highlights.map((h) => (
                   <li key={h}>

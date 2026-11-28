@@ -13,6 +13,15 @@ const Timeline = styled.div`
   flex-direction: column;
   gap: 28px;
   padding-left: 48px;
+  /* Hovering one role dims the others, so the eye stays on the card being read. */
+  @media (hover: hover) {
+    & > .xp-item > :last-child {
+      transition: opacity 0.2s ease;
+    }
+    &:hover > .xp-item:not(:hover) > :last-child {
+      opacity: 0.5;
+    }
+  }
   @media (max-width: 640px) {
     padding-left: 32px;
   }
@@ -36,8 +45,7 @@ const RailFill = styled(motion.div)`
   inset: 0;
   transform-origin: top;
   border-radius: 2px;
-  background: linear-gradient(180deg, #f4a261, #e85d75, #8b5cf6);
-  box-shadow: 0 0 12px ${({ theme }) => theme.accent};
+  background: var(--fill);
 `
 
 const EarlierTitle = styled.h3`
@@ -87,7 +95,7 @@ const Experience = () => {
           eyebrow="Career"
           title="Work"
           highlight="Experience"
-          desc="Onboarding global clients, resolving enterprise technical issues and building AI agents that take the manual work out of both."
+          desc="Onboarding global clients, building AI agents and running the data pipelines behind every client launch."
         />
         <Timeline ref={ref}>
           <Rail>
